@@ -37,10 +37,11 @@ public class OutboxEventPublisher {
     }
 
     private ProducerRecord<String, String> buildRecord(OutboxEvent event) {
-        ProducerRecord<String, String> record = new ProducerRecord<>(event.getTopic(), null, event.getAggregateCode(), event.getPayload());
+        ProducerRecord<String, String> record = new ProducerRecord<>(event.getTopic(), null, event.getCode(), event.getPayload());
         record.headers().add(new RecordHeader("requestId", event.getRequestId().getBytes(StandardCharsets.UTF_8)));
-        record.headers().add(new RecordHeader("code", event.getCode().getBytes(StandardCharsets.UTF_8)));
         record.headers().add(new RecordHeader("eventType", event.getEventType().name().getBytes(StandardCharsets.UTF_8)));
+        record.headers().add(new RecordHeader("aggregateCode", event.getAggregateCode().getBytes(StandardCharsets.UTF_8)));
+        record.headers().add(new RecordHeader("aggregateType", event.getAggregateType().getBytes(StandardCharsets.UTF_8)));
         return record;
     }
 }

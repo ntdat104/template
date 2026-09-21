@@ -61,7 +61,7 @@ spring:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
-      password: ${REDIS_PASSWORD:} # Điền password nếu Redis server có bật auth
+      password: ${REDIS_PASSWORD:redis_password} # Điền password nếu Redis server có bật auth
       timeout: 2000ms
 
   kafka:
@@ -87,7 +87,7 @@ management:
 logging:
   level:
     io.tcbs.template.client: DEBUG
-    org.hibernate.SQL: DEBUG
+    # org.hibernate.SQL: DEBUG
   pattern:
     level: '%5p [${spring.application.name:-},%X{X-Request-ID:-}]'
 
