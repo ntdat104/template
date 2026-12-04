@@ -1,0 +1,71 @@
+# Kong declarative config (DB-less mode)
+# Docs: https://developer.konghq.com/gateway/declarative-configuration/
+# Validate: docker compose exec kong kong config parse /kong/declarative/kong.yml
+# Reload (không restart): curl -X POST http://localhost:8001/config -F config=@kong/kong.yml
+_format_version: '3.0'
+_transform: true
+
+services:
+  - name: template-service
+    url: http://app:8080
+    connect_timeout: 5000
+    read_timeout: 60000
+    write_timeout: 60000
+    retries: 2
+    routes:
+      # Client gọi: http://<gateway>/template/api/v1/... -> app nhận: /api/v1/...
+      - name: template-api
+        paths:
+          - /template
+        strip_path: true
+        preserve_host: false
+        protocols:
+          - http
+          - https
+    plugins:
+      - name: rate-limiting
+        config:
+          minute: 600
+          # local: mỗi node Kong đếm riêng. Chạy nhiều node Kong -> đổi sang redis (xem docs/KONG-SETUP-GUIDE.md)
+          policy: local
+          limit_by: ip
+          fault_tolerant: true
+      - name: request-size-limiting
+        config:
+          allowed_payload_size: 10
+          size_unit: megabytes
+
+plugins:
+  # Đồng bộ với RequestIdFilter: app đọc header X-Request-ID, Kong sinh nếu client không gửi
+  - name: correlation-id
+    config:
+      header_name: X-Request-ID
+      generator: uuid
+      echo_downstream: true
+  - name: cors
+    config:
+      origins:
+        - '*'
+      methods:
+        - GET
+        - POST
+        - PUT
+        - PATCH
+        - DELETE
+        - OPTIONS
+      headers:
+        - Authorization
+        - Content-Type
+        - X-Request-ID
+        - X-Client-ID
+        - X-Timestamp
+        - X-Nonce
+        - X-Signature
+      exposed_headers:
+        - X-Request-ID
+      max_age: 3600
+  - name: prometheus
+    config:
+      status_code_metrics: true
+      latency_metrics: true
+      upstream_health_metrics: true
