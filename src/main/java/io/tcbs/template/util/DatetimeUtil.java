@@ -79,7 +79,6 @@ public class DatetimeUtil {
         Duration duration = Duration.between(instant, relativeTo);
         long seconds = duration.getSeconds();
 
-        // 1. Xử lý thời gian trong tương lai (Future)
         if (seconds < 0) {
             long absSeconds = Math.abs(seconds);
             if (absSeconds < 60) return isVi ? "vừa xong" : "just now";
@@ -88,7 +87,6 @@ public class DatetimeUtil {
             return isVi ? absSeconds / 86400 + " ngày nữa" : "in " + absSeconds / 86400 + " days";
         }
 
-        // 2. Xử lý thời gian trong quá khứ (Past)
         if (seconds < 30) {
             return isVi ? "vừa xong" : "just now";
         }

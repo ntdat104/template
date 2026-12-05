@@ -1,59 +1,109 @@
 package io.tcbs.template.service.impl;
 
-import io.tcbs.template.service.RedisService;
+import io.tcbs.template.annotation.BumpVersion;
+import io.tcbs.template.annotation.LogsActivity;
+import io.tcbs.template.annotation.VersionCache;
+import io.tcbs.template.constants.CacheKey;
+import io.tcbs.template.dto.request.UpdateUserProfileRequest;
+import io.tcbs.template.dto.request.UserProfileQuery;
+import io.tcbs.template.dto.response.UserProfileResponse;
 import io.tcbs.template.service.TestRedisService;
-import java.time.Duration;
-import lombok.RequiredArgsConstructor;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
+import io.tcbs.template.util.DatetimeUtil;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import org.springframework.stereotype.Service;
 
 @Service
-@RequiredArgsConstructor
 public class TestRedisServiceImpl implements TestRedisService {
 
-    private static final String USER_KEY_PREFIX = "users:";
-    private static final Duration USER_TTL = Duration.ofMinutes(10);
-
-    private final RedisService redisService;
-
-    // Kết quả của hàm này sẽ được cache lại trong cache key/namespace "users" với key là userId
     @Override
-    @Cacheable(value = "users", key = "#userId")
+    @VersionCache(
+        entity = CacheKey.User.NAME,
+        userId = "#userId",
+        includeMethodName = true,
+        ttl = CacheKey.User.TTL_SECONDS,
+        unit = TimeUnit.SECONDS
+    )
+    @LogsActivity
     public String getUserById(String userId) {
-        // Giả lập tác vụ nặng hoặc query DB
         simulateSlowService();
         return "User details for ID: " + userId;
     }
 
-    // Khi xóa/cập nhật user, xóa bản ghi cache tương ứng
     @Override
-    @CacheEvict(value = "users", key = "#userId")
-    public void updateUser(String userId, String newName) {
-        // Xử lý cập nhật thông tin trong DB...
-    }
-
-    /**
-     * Cách 2: gọi Redis dưới dạng hàm - chủ động về key, TTL và thời điểm ghi cache.
-     * Hữu ích khi key phụ thuộc logic runtime, hoặc khi cần cache bên trong một hàm (self-invocation
-     * không kích hoạt được @Cacheable vì không đi qua proxy của Spring).
-     */
-    @Override
-    public String getUserByIdFromRedis(String userId) {
-        return redisService.getOrLoad(USER_KEY_PREFIX + userId, String.class, USER_TTL, () -> {
-            simulateSlowService();
-            return "User details for ID: " + userId;
-        });
-    }
+    @LogsActivity
+    @BumpVersion(entity = CacheKey.User.NAME, userId = "#userId")
+    public void updateUser(String userId, String newName) {}
 
     @Override
-    public void evictUserFromRedis(String userId) {
-        redisService.delete(USER_KEY_PREFIX + userId);
+    @VersionCache(
+        entity = CacheKey.User.NAME,
+        userId = "#query.user.id",
+        extraKeys = { "#query.language", "#query.includeDetail" },
+        includeMethodName = true,
+        ttl = CacheKey.User.TTL_SECONDS,
+        unit = TimeUnit.SECONDS
+    )
+    @LogsActivity
+    public UserProfileResponse getUserProfile(UserProfileQuery query) {
+        simulateSlowService();
+        var response = new UserProfileResponse();
+        response.setUserId(query.getUser().getId());
+        response.setDisplayName("User " + query.getUser().getId());
+        response.setLanguage(query.getLanguage());
+        response.setIncludeDetail(query.isIncludeDetail());
+        response.setLoadedAt(DatetimeUtil.format(Instant.now()));
+        return response;
     }
+
+    @Override
+    @LogsActivity
+    @BumpVersion(entity = CacheKey.User.NAME, userId = "#request.user.id")
+    public void updateUserProfile(UpdateUserProfileRequest request) {}
+
+    @Override
+    @VersionCache(
+        entity = CacheKey.Setting.NAME,
+        userId = CacheKey.GLOBAL,
+        includeMethodName = true,
+        ttl = CacheKey.Setting.TTL_SECONDS,
+        unit = TimeUnit.SECONDS
+    )
+    @LogsActivity
+    public Map<String, String> getGlobalSettings() {
+        simulateSlowService();
+        Map<String, String> settings = new LinkedHashMap<>();
+        settings.put("maintenanceMode", "false");
+        settings.put("defaultLanguage", "vi");
+        settings.put("loadedAt", DatetimeUtil.format(Instant.now()));
+        return settings;
+    }
+
+    @Override
+    @VersionCache(
+        entity = CacheKey.Setting.NAME,
+        userId = CacheKey.GLOBAL,
+        extraKeys = { "#key" },
+        includeMethodName = true,
+        ttl = CacheKey.Setting.TTL_SECONDS,
+        unit = TimeUnit.SECONDS
+    )
+    @LogsActivity
+    public String getGlobalSetting(String key) {
+        simulateSlowService();
+        return key + " loaded at " + DatetimeUtil.format(Instant.now());
+    }
+
+    @Override
+    @LogsActivity
+    @BumpVersion(entity = CacheKey.Setting.NAME, userId = CacheKey.GLOBAL)
+    public void updateGlobalSetting(String key, String value) {}
 
     private void simulateSlowService() {
         try {
-            Thread.sleep(3000); // Giả lập chờ 3 giây
+            Thread.sleep(3000);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }

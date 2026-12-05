@@ -32,7 +32,7 @@ public class ExceptionResolve {
                 violation.setField(e.getField());
                 violation.setRejectedValue(e.getRejectedValue());
                 violation.setCode(code);
-                violation.setMessage(MessagesUtil.getMessage(ErrorCode.findByCode(code, errorCode)));
+                violation.setMessage(MessagesUtil.getMessage(ErrorCode.findByCode(code, errorCode), e.getRejectedValue()));
                 return violation;
             })
             .sorted(Comparator.comparingInt(ErrorViolation::getCode))

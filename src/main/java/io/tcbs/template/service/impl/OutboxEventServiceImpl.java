@@ -58,7 +58,7 @@ public class OutboxEventServiceImpl implements OutboxEventService {
             return null;
         }
         if (payload instanceof String stringPayload) {
-            return stringPayload; // Tránh serialize lại nếu input đã là String
+            return stringPayload;
         }
         try {
             return objectMapper.writeValueAsString(payload);

@@ -27,18 +27,14 @@ public class RequestIdFilter extends OncePerRequestFilter {
         }
 
         try {
-            // 1. Set for Logging/Tracing (MDC)
             MDC.put(RequestKey.X_REQUEST_ID, requestId);
 
-            // 2. Set for Web Context Access (Attribute)
             request.setAttribute(RequestKey.X_REQUEST_ID, requestId);
 
-            // Optionally, return in response header
             response.setHeader(RequestKey.X_REQUEST_ID, requestId);
 
             filterChain.doFilter(request, response);
         } finally {
-            // CRUCIAL: Clean up MDC
             MDC.remove(RequestKey.X_REQUEST_ID);
         }
     }

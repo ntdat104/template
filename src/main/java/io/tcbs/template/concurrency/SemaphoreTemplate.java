@@ -11,7 +11,6 @@ public class SemaphoreTemplate {
         this.semaphore = new Semaphore(permits, fair);
     }
 
-    // Chờ vô thời hạn cho đến khi lấy được permit
     public <T> T execute(SemaphoreCallback<T> action) {
         try {
             semaphore.acquire();
@@ -26,7 +25,6 @@ public class SemaphoreTemplate {
         }
     }
 
-    // Thử lấy permit với thời gian Timeout (Tránh treo Thread)
     public <T> T executeWithTimeout(long timeout, TimeUnit unit, SemaphoreCallback<T> action, SemaphoreCallback<T> fallback) {
         boolean acquired = false;
         try {
@@ -34,7 +32,6 @@ public class SemaphoreTemplate {
             if (acquired) {
                 return action.doInSemaphore();
             } else {
-                // Xử lý khi không lấy được permit (Fallback)
                 return fallback.doInSemaphore();
             }
         } catch (InterruptedException e) {
@@ -49,7 +46,6 @@ public class SemaphoreTemplate {
         }
     }
 
-    // Phương thức tiện ích cho các hàm Không có giá trị trả về (void)
     public void executeVoid(SemaphoreVoidCallback action) {
         execute(() -> {
             action.doInSemaphore();

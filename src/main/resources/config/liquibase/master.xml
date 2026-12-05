@@ -15,4 +15,5 @@
     <include file="config/liquibase/changelog/20260914033019_changelog.xml" relativeToChangelogFile="false" />
     <include file="config/liquibase/changelog/20260916084448_changelog.xml" relativeToChangelogFile="false" />
     <include file="config/liquibase/changelog/20260921074313_changelog.xml" relativeToChangelogFile="false" />
+    <include file="config/liquibase/changelog/20261206090000_changelog.xml" relativeToChangelogFile="false" />
 </databaseChangeLog>

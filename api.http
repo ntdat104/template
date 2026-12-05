@@ -1,55 +1,88 @@
-# Đi qua đủ chuỗi: Client -> Nginx :80 -> Kong :8000 (/template, strip_path) -> app :8080
-# Gọi thẳng app (bỏ qua gateway): xem test.http
+# Đi qua Nginx: Client -> Nginx :80 (/template, strip prefix) -> app :8080
+# Gọi thẳng app (bỏ qua Nginx): xem test.http
 @host = http://localhost/template
 @nginx = http://localhost
 
 ###############################################
-# Gateway (Nginx + Kong)
+# Nginx
 ###############################################
 
-### Nginx health (không đi qua Kong)
+### Nginx health (không đi vào app)
 GET {{nginx}}/nginx-health
 
-### Request ID tự sinh - response có X-Request-ID, Server: nginx, Via: kong
+### Request ID tự sinh - response có X-Request-ID
 GET {{host}}/api/v1/test
 
-### Request ID tự truyền - giữ nguyên qua Nginx -> Kong -> app (grep id trong log app)
+### Request ID tự truyền - giữ nguyên qua Nginx -> app (grep id trong log app)
 GET {{host}}/api/v1/test
 X-Request-ID: api-http-trace-001
 
-### Rate limit - xem header RateLimit-Remaining / X-RateLimit-Limit-Minute
-GET {{host}}/api/v1/thread
-
-### CORS preflight - Kong trả Access-Control-Allow-*
+### CORS preflight - Nginx trả 204 kèm Access-Control-Allow-*
 OPTIONS {{host}}/api/v1/test
 Origin: http://localhost:3000
 Access-Control-Request-Method: POST
 Access-Control-Request-Headers: Content-Type, X-Request-ID
 
-### Path không có route trên Kong -> 404 "no Route matched with those values"
+### Path ngoài /template -> 404 "no route matched"
 GET {{nginx}}/unknown/api/v1/test
 
 ### GET
 GET {{host}}/actuator/health
 
-### Test
+###############################################
+# Test cơ bản: BusinessException, path variable, request param, validate body, i18n
+###############################################
+
+### BusinessException -> 400 (4000004 Email is required)
 GET {{host}}/api/v1/test
 
-### Test
+### Path variable hợp lệ -> 200
+GET {{host}}/api/v1/test/1
+
+### Path variable sai kiểu -> 400 (4000001)
 GET {{host}}/api/v1/test/abc
 
-### 1) Tach chung thu DS tu SOD hop le -> 200
-# @name parse
-POST {{host}}/sod/parse
+### Request param hợp lệ -> 200
+GET {{host}}/api/v1/test/request-param?status=ACTIVE&page=0&size=20
+
+### Thiếu request param status -> 400 (4000002)
+GET {{host}}/api/v1/test/request-param
+
+### Validate body hợp lệ -> 200
+POST {{host}}/api/v2/test
 Content-Type: application/json
 
 {
-  "sod": "{{}}"
+  "tenantCode": "TENANT-001",
+  "name": "Test",
+  "channel": "WEB",
+  "inputData": { "key": "value" }
 }
 
-### Test virtual thread
-GET {{host}}/api/v1/thread1
+### Validate body sai -> 400 kèm danh sách lỗi theo field (tiếng Việt)
+POST {{host}}/api/v2/test
+Content-Type: application/json
 Accept-Language: vi
+
+{
+  "name": "",
+  "channel": "FAX",
+  "inputData": {}
+}
+
+### Endpoint không tồn tại -> 404 (tiếng Việt)
+GET {{host}}/api/v1/not-found
+Accept-Language: vi
+
+### Sai HTTP method -> 405
+DELETE {{host}}/api/v1/test
+
+###############################################
+# Thread: platform thread / virtual thread / @Async
+###############################################
+
+### Thông tin thread đang xử lý request
+GET {{host}}/api/v1/thread
 
 ### Test virtual thread
 GET {{host}}/api/v1/thread/virtual
@@ -57,42 +90,64 @@ GET {{host}}/api/v1/thread/virtual
 ### Test platform thread
 GET {{host}}/api/v1/thread/platform
 
-### Test
-GET {{host}}/api/v1/test/request-param
+###############################################
+# Feign client gọi dịch vụ ngoài
+###############################################
 
-### Test
-GET {{host}}/api/v1/caffein/put
-
-### Test
-GET {{host}}/api/v1/caffein/get-if-present
-
-### Test
-GET {{host}}/api/v1/caffein/get
-
-### Test
-GET {{host}}/api/v1/caffein/invalidate
-
-### Test
+### Gọi randomuser.me qua OpenFeign
 GET {{host}}/api/v1/randomuser/generate
 
-### Test
+###############################################
+# System configuration + Outbox (DB -> Kafka -> Inbox)
+###############################################
+
+### Tạo config, đồng thời ghi outbox event trong cùng transaction
 POST {{host}}/api/v1/system/config
 Content-Type: application/json
 
 {}
 
-### Test
+### Danh sách config
 GET {{host}}/api/v1/system/config
 Accept-Language: vi
 
-### Test
+###############################################
+# Version cache (Redis) - @VersionCache / @BumpVersion
+###############################################
+
+### Version cache theo userId - lần đầu ~3s (miss), lần sau nhanh (hit)
 GET {{host}}/api/v1/redis/uuid123
 
-### Test
+### Gọi lại -> hit
+GET {{host}}/api/v1/redis/uuid123
+
+### Bump version theo #userId
 DELETE {{host}}/api/v1/redis/uuid123
 
-### Test
-GET {{host}}/api/v1/redis/demo
+### Version cache - key lấy từ property lồng: #query.user.id, extraKeys #query.language, #query.includeDetail
+GET {{host}}/api/v1/redis/profiles?user.id=uuid123&language=vi&includeDetail=true
+
+### Bump version theo #request.user.id (xoá luôn cache của GET /api/v1/redis/uuid123)
+PUT {{host}}/api/v1/redis/profiles
+Content-Type: application/json
+
+{
+  "user": { "id": "uuid123" },
+  "displayName": "Nguyễn Văn A"
+}
+
+### Thiếu user lồng -> 400
+GET {{host}}/api/v1/redis/profiles?language=vi
+Accept-Language: vi
+
+### Version cache GLOBAL - toàn bộ settings (key version:setting:global)
+GET {{host}}/api/v1/redis/settings
+
+### Version cache GLOBAL - 1 setting, phân biệt bằng extraKeys #key
+GET {{host}}/api/v1/redis/settings/maintenanceMode
+
+### Bump version GLOBAL - xoá cache của mọi API setting ở trên
+PUT {{host}}/api/v1/redis/settings/maintenanceMode?value=true
 
 ###############################################
 # Semaphore (JVM) - SemaphoreTemplate: 3 permit, fair
@@ -140,3 +195,113 @@ GET {{host}}/api/v1/semaphore/distributed/blocking/ORDER-200
 ### Distributed semaphore - blocking burst: 6 request đồng thời vào 2 permit
 # Kỳ vọng: cả 6 task đều ACQUIRED (không có fallback), chia 3 lượt nên totalMillis ~1500ms
 GET {{host}}/api/v1/semaphore/distributed/blocking/burst?key=semaphore:test-blocking-burst&permits=2&concurrency=6&holdMillis=500
+
+###############################################
+# Lock - Optimistic lock (@Version + @Retryable) & Distributed lock (Redisson)
+###############################################
+
+### Tạo sản phẩm demo
+POST {{host}}/api/v1/lock/products
+Content-Type: application/json
+
+{
+  "code": "SKU-001",
+  "name": "Demo product",
+  "price": 100000,
+  "stock": 100
+}
+
+### Xem sản phẩm (lấy version hiện tại)
+GET {{host}}/api/v1/lock/products/SKU-001
+
+### Tạo trùng mã -> 409 (4090004)
+POST {{host}}/api/v1/lock/products
+Content-Type: application/json
+
+{
+  "code": "SKU-001",
+  "name": "Demo product",
+  "price": 100000,
+  "stock": 100
+}
+
+### Tạo sai dữ liệu -> 400 kèm lỗi theo field
+POST {{host}}/api/v1/lock/products
+Content-Type: application/json
+Accept-Language: vi
+
+{
+  "code": "",
+  "price": -1
+}
+
+### Sản phẩm không tồn tại -> 404 (4040006)
+GET {{host}}/api/v1/lock/products/NOT-EXIST
+
+### Cập nhật có kiểm tra version phía client (version 0 của sản phẩm mới tạo -> 200)
+PUT {{host}}/api/v1/lock/products/SKU-001
+Content-Type: application/json
+
+{
+  "name": "Demo product v2",
+  "price": 120000,
+  "version": 0
+}
+
+### Gửi lại với version cũ -> 409 (4090003)
+PUT {{host}}/api/v1/lock/products/SKU-001
+Content-Type: application/json
+
+{
+  "name": "Demo product v3",
+  "price": 130000,
+  "version": 0
+}
+
+### Mua hàng - optimistic lock + retry
+POST {{host}}/api/v1/lock/products/SKU-001/optimistic/purchase
+Content-Type: application/json
+
+{
+  "quantity": 1
+}
+
+### Mua hàng - distributed lock
+POST {{host}}/api/v1/lock/products/SKU-001/distributed/purchase
+Content-Type: application/json
+
+{
+  "quantity": 1
+}
+
+### Đặt hàng - distributed lock với key #request.item.productCode (dùng chung lock với /distributed/purchase)
+POST {{host}}/api/v1/lock/orders
+Content-Type: application/json
+
+{
+  "customerId": "CUS-001",
+  "item": { "productCode": "SKU-001", "quantity": 2 }
+}
+
+### Đặt hàng sai dữ liệu lồng -> 400 (item.productCode, item.quantity)
+POST {{host}}/api/v1/lock/orders
+Content-Type: application/json
+
+{
+  "customerId": "CUS-001",
+  "item": { "quantity": 0 }
+}
+
+### Burst - 20 request đồng thời, optimistic lock
+POST {{host}}/api/v1/lock/products/SKU-001/burst?strategy=OPTIMISTIC&concurrency=20&quantity=1
+
+### Burst - 20 request đồng thời, distributed lock
+POST {{host}}/api/v1/lock/products/SKU-001/burst?strategy=DISTRIBUTED&concurrency=20&quantity=1
+
+### Mua vượt tồn kho -> 400 (4000050)
+POST {{host}}/api/v1/lock/products/SKU-001/optimistic/purchase
+Content-Type: application/json
+
+{
+  "quantity": 100000
+}

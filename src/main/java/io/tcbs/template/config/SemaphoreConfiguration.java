@@ -9,7 +9,6 @@ public class SemaphoreConfiguration {
 
     @Bean
     public SemaphoreTemplate semaphoreTemplate() {
-        // Cấp tối đa 3 permit đồng thời, bật tính năng Fair (FIFO)
         return new SemaphoreTemplate(3, true);
     }
 }

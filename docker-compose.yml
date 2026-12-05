@@ -129,40 +129,6 @@ services:
     networks:
       - app-network
 
-  kong:
-    image: kong:3.9.1
-    container_name: ${APP_NAME:-template}-kong
-    restart: always
-    environment:
-      KONG_DATABASE: 'off'
-      KONG_DECLARATIVE_CONFIG: /kong/declarative/kong.yml
-      KONG_PROXY_LISTEN: 0.0.0.0:8000
-      KONG_ADMIN_LISTEN: 0.0.0.0:8001
-      KONG_ADMIN_GUI_LISTEN: 0.0.0.0:8002
-      KONG_STATUS_LISTEN: 0.0.0.0:8100
-      KONG_PROXY_ACCESS_LOG: /dev/stdout
-      KONG_ADMIN_ACCESS_LOG: /dev/stdout
-      KONG_PROXY_ERROR_LOG: /dev/stderr
-      KONG_ADMIN_ERROR_LOG: /dev/stderr
-      KONG_TRUSTED_IPS: 0.0.0.0/0,::/0
-      KONG_REAL_IP_HEADER: X-Forwarded-For
-    volumes:
-      - ./kong/kong.yml:/kong/declarative/kong.yml:ro
-    ports:
-      - '${KONG_PROXY_PORT:-8000}:8000'
-      # Admin API + Kong Manager chỉ bind localhost, không public ra ngoài
-      - '127.0.0.1:${KONG_ADMIN_PORT:-8001}:8001'
-      - '127.0.0.1:${KONG_MANAGER_PORT:-8002}:8002'
-    healthcheck:
-      test: ['CMD', 'kong', 'health']
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    depends_on:
-      - app
-    networks:
-      - app-network
-
   nginx:
     image: nginx:1.28.0-alpine
     container_name: ${APP_NAME:-template}-nginx
@@ -178,8 +144,7 @@ services:
       timeout: 5s
       retries: 5
     depends_on:
-      kong:
-        condition: service_healthy
+      - app
     networks:
       - app-network
 

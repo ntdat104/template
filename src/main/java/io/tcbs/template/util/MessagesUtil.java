@@ -21,10 +21,8 @@ public class MessagesUtil {
     public static String getMessage(String code, Object... var2) {
         String message;
         try {
-            // 1. Tự động lấy Locale của request hiện tại từ Header Accept-Language
             Locale currentLocale = LocaleContextHolder.getLocale();
 
-            // 2. Load bundle động theo Locale của Request
             ResourceBundle bundle = ResourceBundle.getBundle(BUNDLE_BASE_NAME, currentLocale);
 
             message = bundle.getString(code);

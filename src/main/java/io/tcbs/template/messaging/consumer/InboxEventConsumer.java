@@ -51,9 +51,9 @@ public class InboxEventConsumer {
             ack.acknowledge();
         } catch (Exception e) {
             log.error("Failed to process event | {}", buildLogMetadata(record), e);
-            throw e; // Bắn lỗi lên để Spring Kafka Handler / DLQ xử lý
+            throw e;
         } finally {
-            MDC.clear(); // Giải phóng thread local
+            MDC.clear();
         }
     }
 

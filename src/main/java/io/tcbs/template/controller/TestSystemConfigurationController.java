@@ -1,9 +1,11 @@
 package io.tcbs.template.controller;
 
+import io.tcbs.template.annotation.LogsActivity;
 import io.tcbs.template.constants.Topic;
 import io.tcbs.template.constants.UrlExternal;
 import io.tcbs.template.dto.response.BaseResponse;
 import io.tcbs.template.enums.EventTypeEnum;
+import io.tcbs.template.enums.LogType;
 import io.tcbs.template.mapper.SystemConfigurationMapper;
 import io.tcbs.template.model.SystemConfiguration;
 import io.tcbs.template.repository.SystemConfigurationRepository;
@@ -26,12 +28,14 @@ public class TestSystemConfigurationController {
     private final OutboxEventService outboxEventService;
     private final TransactionTemplate transactionTemplate;
 
+    @LogsActivity(type = LogType.HTTP)
     @GetMapping(UrlExternal.TEST_SYSTEM_CONFIG_PATH)
     public BaseResponse<?> getAllSystemConfig() {
         var data = systemConfigurationRepository.findAll();
         return BaseResponse.success(systemConfigurationMapper.convertToList(data));
     }
 
+    @LogsActivity(type = LogType.HTTP)
     @PostMapping(UrlExternal.TEST_SYSTEM_CONFIG_PATH)
     public BaseResponse<?> createSysTemConfig() {
         var data = new SystemConfiguration();

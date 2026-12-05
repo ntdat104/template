@@ -13,18 +13,21 @@ public class UrlExternal {
     public static final String TEST_PATH_VARIABLE = "/api/v1/test/{id}";
     public static final String TEST_REQUEST_PARAM = "/api/v1/test/request-param";
 
-    public static final String TEST_CAFFEIN_CACHE_PUT = "/api/v1/caffein/put";
-    public static final String TEST_CAFFEIN_CACHE_GET_IF_PRESENT = "/api/v1/caffein/get-if-present";
-    public static final String TEST_CAFFEIN_CACHE_GET = "/api/v1/caffein/get";
-    public static final String TEST_CAFFEIN_CACHE_INVALIDATE = "/api/v1/caffein/invalidate";
-
     public static final String TEST_RANDOMUSER_GENERATE = "/api/v1/randomuser/generate";
 
     public static final String TEST_SYSTEM_CONFIG_PATH = "/api/v1/system/config";
 
     public static final String TEST_REDIS_PATH = "/api/v1/redis/{id}";
-    public static final String TEST_REDIS_MANUAL_PATH = "/api/v1/redis/manual/{id}";
-    public static final String TEST_REDIS_DEMO_PATH = "/api/v1/redis/demo";
+    public static final String TEST_REDIS_PROFILE_PATH = "/api/v1/redis/profiles";
+    public static final String TEST_REDIS_SETTING_PATH = "/api/v1/redis/settings";
+    public static final String TEST_REDIS_SETTING_DETAIL_PATH = "/api/v1/redis/settings/{key}";
+
+    public static final String TEST_LOCK_PRODUCT_PATH = "/api/v1/lock/products";
+    public static final String TEST_LOCK_PRODUCT_DETAIL_PATH = "/api/v1/lock/products/{code}";
+    public static final String TEST_LOCK_OPTIMISTIC_PURCHASE_PATH = "/api/v1/lock/products/{code}/optimistic/purchase";
+    public static final String TEST_LOCK_DISTRIBUTED_PURCHASE_PATH = "/api/v1/lock/products/{code}/distributed/purchase";
+    public static final String TEST_LOCK_ORDER_PATH = "/api/v1/lock/orders";
+    public static final String TEST_LOCK_PURCHASE_BURST_PATH = "/api/v1/lock/products/{code}/burst";
 
     public static final String TEST_SEMAPHORE_LOCAL_PATH = "/api/v1/semaphore/local/{orderId}";
     public static final String TEST_SEMAPHORE_LOCAL_FALLBACK_PATH = "/api/v1/semaphore/local/fallback/{orderId}";

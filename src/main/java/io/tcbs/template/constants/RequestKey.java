@@ -4,21 +4,14 @@ public class RequestKey {
 
     private RequestKey() {}
 
-    // Đăng nhập vào Merchant Site để tạo mã. (VD: b7bdf002-4948-44d2-99d1-99c8c81c3f47)
     public static final String X_CLIENT_ID = "X-Client-ID";
 
-    // Thời gian tạo đơn hàng (miliseconds) (VD: 1788862690664)
     public static final String X_TIMESTAMP = "X-Timestamp";
 
-    // Sử dụng với mỗi request từ merchant, có giá trị sử dụng duy nhất trong vòng 2h tính từ thời
-    // điểm hệ thống nhận được request. (VD: 00a81e60-2684-4cf9-878d-f37559213059)
     public static final String X_NONCE = "X-Nonce";
 
-    // Dữ liệu xác thực của đơn hàng. (VD:
-    // pKD58qVfyFYe2nqUCa2oZFQZp74r2YT6yugohQJxIcK5XdLP+FbKijuiHQah9+cCD1y/XvJ9Rb35Cjkoz12pcpQlGA2xTJz+F4VKaWmI33+dh3As8eZugAMtGfrBGZooyvWI/JQJgtU+DM9JhxR02MJjO56w/AUqLzuPaIbhkJYOexNNs/Ad9GA2X2dJdpDs7WW37MN5jUgbv1BM1l+fLOiGCCj/If9hiWkNZM+EBYLoKe7xlrwp6H3FR4ubrt125/xFgpujZVIh4MInf7dStf5g+MjDV1H99im3ZbeWFUYsNGzFY/JQOkmKQwvNFhPoOi2GNJw4ZJa5XjhYAbS/IA==)
     public static final String X_SIGNATURE = "X-Signature";
 
-    // ID của request từ đối tác. (VD: 9ef0ad2bd759450295236a1424ba6033)
     public static final String X_REQUEST_ID = "X-Request-ID";
 
     public static final String REQUEST_ID = "request_id";

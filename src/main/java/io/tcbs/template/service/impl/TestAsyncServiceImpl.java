@@ -9,17 +9,15 @@ import org.springframework.stereotype.Service;
 @Service
 public class TestAsyncServiceImpl implements TestAsyncService {
 
-    @Async // Tự động dùng taskExecutor (Virtual Thread)
+    @Async
     @Override
     public void processAsyncTask() {
         log.info("Running on: {}", Thread.currentThread());
-        // VirtualThread[#...]/runnable@ForkJoinPool...
     }
 
-    @Async("platformThreadExecutor") // Chỉ định rõ bean platformThreadExecutor
+    @Async("platformThreadExecutor")
     @Override
     public void processCpuIntensiveTask() {
         log.info("Running on: {}", Thread.currentThread());
-        // Thread[task-1,5,main]
     }
 }

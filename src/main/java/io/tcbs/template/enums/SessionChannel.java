@@ -21,16 +21,13 @@ public enum SessionChannel {
         this.value = value;
     }
 
-    // --- Generic map builder ---
     private static <K> Map<K, SessionChannel> buildLookupMap(Function<SessionChannel, K> keyExtractor) {
         return Stream.of(values()).collect(Collectors.toUnmodifiableMap(keyExtractor, Function.identity()));
     }
 
-    // --- Static immutable lookup maps ---
     private static final Map<Integer, SessionChannel> ID_MAP = buildLookupMap(SessionChannel::getId);
     private static final Map<String, SessionChannel> VALUE_MAP = buildLookupMap(SessionChannel::getValue);
 
-    // --- Lookup methods ---
     public static SessionChannel findById(Integer id, SessionChannel defaultValue) {
         return ID_MAP.getOrDefault(id, defaultValue);
     }

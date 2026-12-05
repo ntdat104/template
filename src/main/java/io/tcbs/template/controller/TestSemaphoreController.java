@@ -1,9 +1,11 @@
 package io.tcbs.template.controller;
 
+import io.tcbs.template.annotation.LogsActivity;
 import io.tcbs.template.concurrency.DistributedSemaphoreTemplate;
 import io.tcbs.template.concurrency.SemaphoreTemplate;
 import io.tcbs.template.constants.UrlExternal;
 import io.tcbs.template.dto.response.BaseResponse;
+import io.tcbs.template.enums.LogType;
 import io.tcbs.template.service.TestSemaphoreService;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -20,10 +22,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Các endpoint dùng để test Semaphore của JVM (SemaphoreTemplate) và Distributed Semaphore trên
- * Redis (DistributedSemaphoreTemplate).
- */
 @RestController
 @RequiredArgsConstructor
 public class TestSemaphoreController {
@@ -32,7 +30,7 @@ public class TestSemaphoreController {
     private final SemaphoreTemplate semaphoreTemplate;
     private final DistributedSemaphoreTemplate distributedSemaphoreTemplate;
 
-    /** Local semaphore - blocking: chờ vô thời hạn đến khi có permit (3 permit, mỗi lượt ~2s). */
+    @LogsActivity(type = LogType.HTTP)
     @GetMapping(UrlExternal.TEST_SEMAPHORE_LOCAL_PATH)
     public BaseResponse<?> localBlocking(@PathVariable String orderId) {
         long start = System.currentTimeMillis();
@@ -40,7 +38,7 @@ public class TestSemaphoreController {
         return BaseResponse.success(describe(result, start));
     }
 
-    /** Local semaphore - timeout 500ms, hết permit thì trả về fallback thay vì chờ. */
+    @LogsActivity(type = LogType.HTTP)
     @GetMapping(UrlExternal.TEST_SEMAPHORE_LOCAL_FALLBACK_PATH)
     public BaseResponse<?> localWithFallback(@PathVariable String orderId) {
         long start = System.currentTimeMillis();
@@ -48,7 +46,7 @@ public class TestSemaphoreController {
         return BaseResponse.success(describe(result, start));
     }
 
-    /** Local semaphore - callback không có giá trị trả về (void). */
+    @LogsActivity(type = LogType.HTTP)
     @GetMapping(UrlExternal.TEST_SEMAPHORE_LOCAL_NOTIFY_PATH)
     public BaseResponse<?> localNotify(@PathVariable String userId) {
         long start = System.currentTimeMillis();
@@ -56,7 +54,7 @@ public class TestSemaphoreController {
         return BaseResponse.success(describe("Đã gửi thông báo cho: " + userId, start));
     }
 
-    /** Distributed semaphore - đặt lệnh qua permit dùng chung trên Redis. */
+    @LogsActivity(type = LogType.HTTP)
     @GetMapping(UrlExternal.TEST_SEMAPHORE_DISTRIBUTED_PATH)
     public BaseResponse<?> distributed(@PathVariable String orderId) {
         long start = System.currentTimeMillis();
@@ -64,7 +62,7 @@ public class TestSemaphoreController {
         return BaseResponse.success(describe(result, start));
     }
 
-    /** Distributed semaphore - blocking: chờ vô thời hạn đến khi có permit, không có fallback. */
+    @LogsActivity(type = LogType.HTTP)
     @GetMapping(UrlExternal.TEST_SEMAPHORE_DISTRIBUTED_BLOCKING_PATH)
     public BaseResponse<?> distributedBlocking(@PathVariable String orderId) {
         long start = System.currentTimeMillis();
@@ -72,10 +70,7 @@ public class TestSemaphoreController {
         return BaseResponse.success(describe(result, start));
     }
 
-    /**
-     * Bắn đồng thời nhiều request vào SemaphoreTemplate (3 permit) trong cùng 1 lần gọi HTTP, vì
-     * file .http chạy tuần tự nên không tự tạo được tải đồng thời.
-     */
+    @LogsActivity(type = LogType.HTTP)
     @GetMapping(UrlExternal.TEST_SEMAPHORE_LOCAL_BURST_PATH)
     public BaseResponse<?> localBurst(
         @RequestParam(defaultValue = "6") int concurrency,
@@ -97,10 +92,7 @@ public class TestSemaphoreController {
         );
     }
 
-    /**
-     * Bắn đồng thời nhiều request vào DistributedSemaphoreTemplate. Chạy nhiều instance ứng dụng
-     * cùng lúc sẽ thấy tổng số permit được chia sẻ qua Redis chứ không tính riêng từng instance.
-     */
+    @LogsActivity(type = LogType.HTTP)
     @GetMapping(UrlExternal.TEST_SEMAPHORE_DISTRIBUTED_BURST_PATH)
     public BaseResponse<?> distributedBurst(
         @RequestParam(defaultValue = "semaphore:test-burst") String key,
@@ -126,11 +118,7 @@ public class TestSemaphoreController {
         );
     }
 
-    /**
-     * Bắn đồng thời nhiều request vào DistributedSemaphoreTemplate ở chế độ blocking. Không có
-     * task nào bị loại, chúng xếp hàng theo từng lượt nên totalMillis ~ ceil(concurrency/permits)
-     * * holdMillis.
-     */
+    @LogsActivity(type = LogType.HTTP)
     @GetMapping(UrlExternal.TEST_SEMAPHORE_DISTRIBUTED_BLOCKING_BURST_PATH)
     public BaseResponse<?> distributedBlockingBurst(
         @RequestParam(defaultValue = "semaphore:test-blocking-burst") String key,
